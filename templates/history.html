@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="bi bi-clock-history"></i> Your Optimization History</h2>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary shadow-sm">Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th scope="col" class="ps-4">Target Date (Planned For)</th>
+                        <th scope="col">AI Behavioral Profile</th>
+                        <th scope="col">Forecasted Usage</th>
+                        <th scope="col">Projected Savings</th>
+                        <th scope="col">Run Time (Created On)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in history %}
+                    <tr>
+                        <td class="ps-4 fw-bold text-dark">{{ item.target_date }}</td>
+                        <td><span class="badge bg-secondary px-2 py-1">{{ item.cluster }}</span></td>
+                        <td><span class="text-warning fw-bold">{{ item.forecast | round(2) }} kWh</span></td>
+                        <td><span class="text-success fw-bold">+ Rs. {{ item.savings | round(2) }}</span></td>
+                        <td class="text-muted small">{{ item.run_time }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center p-5 text-muted fst-italic">
+                            No optimization history found. Run your first Day-Ahead prediction from the dashboard!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

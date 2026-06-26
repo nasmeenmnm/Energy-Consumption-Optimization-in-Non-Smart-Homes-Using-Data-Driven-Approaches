@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Tier Guardian Results</h2>
+    <span class="badge bg-primary p-2 fs-5 shadow-sm">
+        <i class="bi bi-calendar-event"></i> Plan for: {{ target_date_str }}
+    </span>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-4 text-center border-0 shadow-sm h-100" style="background-color: #f8f9fa;">
+            <h6 class="text-uppercase text-muted mb-2">Current Month Usage</h6>
+            <h3 class="fw-bold text-dark">{{ results.current_usage | round(1) }} <small
+                    class="text-muted fs-6">kWh</small></h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 text-center border-0 shadow-sm h-100" style="background-color: #f8f9fa;">
+            <h6 class="text-uppercase text-muted mb-2">Your Est. Daily Load</h6>
+            <h3 class="fw-bold text-warning">{{ results.daily_habit_kwh | round(2) }} <small
+                    class="text-muted fs-6">kWh</small></h3>
+            <small class="text-muted">Based on your inputted habits</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div
+            class="card p-4 text-center border-0 shadow-sm h-100 {% if results.status == 'CRITICAL WARNING' %}bg-danger bg-opacity-10 border border-danger{% else %}bg-success bg-opacity-10 border border-success{% endif %}">
+            <h6
+                class="text-uppercase mb-2 {% if results.status == 'CRITICAL WARNING' %}text-danger{% else %}text-success{% endif %}">
+                End-of-Month Forecast</h6>
+            <h3
+                class="fw-bold {% if results.status == 'CRITICAL WARNING' %}text-danger{% else %}text-success{% endif %}">
+                {{ results.projected_monthly | round(1) }} <small class="fs-6">kWh</small></h3>
+            <span class="badge {% if results.status == 'CRITICAL WARNING' %}bg-danger{% else %}bg-success{% endif %}">{{
+                results.status }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card p-5 shadow-sm border-0 mb-4">
+            <h4 class="text-primary fw-bold mb-4 text-center"><i class="bi bi-shield-exclamation"></i> AI Tier Guardian
+                Recommendations</h4>
+
+            {% for rec in results.recommendations %}
+            <div class="alert {% if results.status == 'CRITICAL WARNING' %}alert-danger{% else %}alert-success{% endif %} border-0 shadow-sm p-4 fs-5"
+                style="border-left: 5px solid {% if results.status == 'CRITICAL WARNING' %}#dc3545{% else %}#198754{% endif %} !important;">
+                {{ rec }}
+            </div>
+            {% endfor %}
+
+            <div class="text-center mt-4">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Back to Planner</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

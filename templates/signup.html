@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+        <div class="col-md-8">
+                <div class="card shadow-lg border-0 rounded-lg">
+                        <div class="card-header bg-primary text-white text-center py-4">
+                                <h3 class="mb-0"><i class="bi bi-person-plus-fill"></i> Create Your Account</h3>
+                        </div>
+                        <div class="card-body p-5">
+                                <form action="{{ url_for('signup') }}" method="POST">
+
+                                        <h5 class="text-primary mb-3"><i class="bi bi-receipt"></i> 1. Select CEB
+                                                Billing Plan</h5>
+                                        <div class="mb-4 p-3 bg-light rounded border">
+                                                <label class="form-label fw-bold">Which tariff are you on?</label>
+                                                <select name="tariff_type" class="form-select form-select-lg shadow-sm"
+                                                        required>
+                                                        <option value="Block" selected>Standard Block Tariff
+                                                                (Volume-based / Most Common)</option>
+                                                        <option value="TOU">Time of Use Tariff (Time-based / Optional)
+                                                        </option>
+                                                </select>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="bi bi-key"></i> 2. Account Details</h5>
+                                        <div class="row mb-4">
+                                                <div class="col-md-12 mb-3">
+                                                        <label class="form-label fw-bold">Username</label>
+                                                        <input type="text" name="username" class="form-control"
+                                                                required>
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                        <label class="form-label fw-bold">Password</label>
+                                                        <input type="password" name="password" class="form-control"
+                                                                required>
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                        <label class="form-label fw-bold">Confirm Password</label>
+                                                        <input type="password" name="confirm_password"
+                                                                class="form-control" required>
+                                                </div>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="bi bi-house-door"></i> 3. House Details
+                                        </h5>
+                                        <div class="row mb-4">
+                                                <div class="col-md-6 mb-3">
+                                                        <label class="form-label fw-bold">Floor Area (Sq. Ft.)</label>
+                                                        <input type="number" name="floor_area" class="form-control"
+                                                                value="1500" required>
+                                                </div>
+                                                <div class="col-md-6 mb-3">
+                                                        <label class="form-label fw-bold">Household Members</label>
+                                                        <input type="number" name="members" class="form-control"
+                                                                value="4" required>
+                                                </div>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="bi bi-plug"></i> 4. Appliance Inventory
+                                        </h5>
+                                        <p class="small text-muted">Set to 0 if you do not own the appliance. The AI
+                                                dashboard will hide items you don't own.</p>
+                                        <div class="row mb-4">
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Air
+                                                                Conditioners</label><input type="number" name="ac_count"
+                                                                class="form-control" value="0" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Washing
+                                                                Machines</label><input type="number" name="wash_count"
+                                                                class="form-control" value="0" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Water
+                                                                Pumps</label><input type="number" name="pump_count"
+                                                                class="form-control" value="0" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Electric
+                                                                Irons</label><input type="number" name="iron_count"
+                                                                class="form-control" value="0" min="0"></div>
+
+                                                <div class="col-md-3 mb-3"><label
+                                                                class="form-label fw-bold">Microwaves/Ovens</label><input
+                                                                type="number" name="microwave_count"
+                                                                class="form-control" value="0" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Rice
+                                                                Cookers</label><input type="number" name="cooker_count"
+                                                                class="form-control" value="1" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label
+                                                                class="form-label fw-bold">Refrigerators</label><input
+                                                                type="number" name="fridge_count" class="form-control"
+                                                                value="1" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label
+                                                                class="form-label fw-bold">Ceiling/Stand
+                                                                Fans</label><input type="number" name="fan_count"
+                                                                class="form-control" value="2" min="0"></div>
+
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Light Bulbs
+                                                                (LED)</label><input type="number" name="light_count"
+                                                                class="form-control" value="5" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label
+                                                                class="form-label fw-bold">Laptops</label><input
+                                                                type="number" name="laptop_count" class="form-control"
+                                                                value="1" min="0"></div>
+                                                <div class="col-md-3 mb-3"><label class="form-label fw-bold">Phone
+                                                                Chargers</label><input type="number"
+                                                                name="charger_count" class="form-control" value="2"
+                                                                min="0"></div>
+                                                <div class="col-md-3 mb-3"><label
+                                                                class="form-label fw-bold">Televisions</label><input
+                                                                type="number" name="tv_count" class="form-control"
+                                                                value="1" min="0"></div>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="bi bi-file-earmark-bar-graph"></i> 5.
+                                                Past 3 Months Data</h5>
+                                        <p class="small text-muted">Enter the total units (kWh) from your last 3
+                                                electricity bills to calibrate your XGBoost baseline.</p>
+                                        <div class="row mb-4">
+                                                <div class="col-md-4 mb-3">
+                                                        <label class="form-label fw-bold">Month -1 (kWh)</label>
+                                                        <input type="number" step="0.1" name="bill_m1"
+                                                                class="form-control" required>
+                                                </div>
+                                                <div class="col-md-4 mb-3">
+                                                        <label class="form-label fw-bold">Month -2 (kWh)</label>
+                                                        <input type="number" step="0.1" name="bill_m2"
+                                                                class="form-control" required>
+                                                </div>
+                                                <div class="col-md-4 mb-3">
+                                                        <label class="form-label fw-bold">Month -3 (kWh)</label>
+                                                        <input type="number" step="0.1" name="bill_m3"
+                                                                class="form-control" required>
+                                                </div>
+                                        </div>
+
+                                        <div class="d-grid gap-2 mt-4">
+                                                <button type="submit" class="btn btn-primary btn-lg fw-bold">Initialize
+                                                        AI Profile & Sign Up</button>
+                                        </div>
+                                </form>
+                        </div>
+                        <div class="card-footer text-center py-3">
+                                <div class="small"><a href="{{ url_for('login') }}">Already have an account? Log in!</a>
+                                </div>
+                        </div>
+                </div>
+        </div>
+</div>
+{% endblock %}

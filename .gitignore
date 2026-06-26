@@ -1,0 +1,28 @@
+# Environments and Secrets
+.venv/
+.env
+__pycache__/
+
+# Databases
+instance/
+energy_database.db
+
+# Heavy Datasets and Spreadsheets
+Data_Sets/
+*.csv
+*.xlsx
+
+# Research Notebooks and Documents
+.ipynb_checkpoints/
+*.ipynb
+*.pdf
+*.docx
+*.txt
+
+# Deep Learning Models (if not used in the Flask app)
+*.h5
+*.keras
+
+# Local Logs and temporary plots
+*.log
+/*.png

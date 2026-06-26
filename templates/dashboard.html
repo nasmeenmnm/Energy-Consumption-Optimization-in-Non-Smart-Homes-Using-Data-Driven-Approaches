@@ -1,0 +1,412 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Welcome back, {{ user.username }}!</h2>
+    <div>
+        <span class="badge bg-secondary p-2 fs-6 me-2">Baseline: ~{{ user.avg_daily_kwh | round(1) }} kWh /
+            Day</span>
+        <span class="badge bg-primary p-2 fs-6">Plan: {{ 'Standard Block' if user.tariff_type == 'Block' else 'Time of
+            Use (TOU)' }}</span>
+    </div>
+</div>
+
+<form action="{{ url_for('predict') }}" method="POST">
+
+    {% if user.tariff_type == 'TOU' %}
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card p-4 shadow-sm border-0 mb-4 h-100">
+                <h5 class="text-primary mb-2"><i class="bi bi-person-bounding-box"></i> Complete Behavioral Profile</h5>
+                <p class="text-muted small mb-4">Configure your household's activity and habits for tomorrow. The AI
+                    fuses these to build your highly accurate baseline load curve.</p>
+
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3"><i class="bi bi-clock-history"></i> 1. Time-Block
+                    Occupancy</h6>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="fw-bold small text-uppercase text-muted">Late Night (11 PM-5 AM)</label>
+                        <select name="late_night_act" class="form-select form-select-sm">
+                            <option value="0.0">Strictly sleeping (Only fridge on)</option>
+                            <option value="0.2" selected>Sleeping (Fans/AC running)</option>
+                            <option value="0.5">Active (Working late, TV on)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="fw-bold small text-uppercase text-muted">Early Morning (5 AM-9 AM)</label>
+                        <select name="early_morning_act" class="form-select form-select-sm">
+                            <option value="0.2">Low Activity (Sleeping in)</option>
+                            <option value="0.5">Moderate (Quick breakfast)</option>
+                            <option value="1.0" selected>Heavy (Cooking, irons, pumps)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="fw-bold small text-uppercase text-muted">Day Time (9 AM-5 PM)</label>
+                        <select name="day_act" class="form-select form-select-sm">
+                            <option value="0.0">Empty House (At work/school)</option>
+                            <option value="0.3">Low Activity (1-2 people home)</option>
+                            <option value="0.8">High Activity (Work from home)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="fw-bold small text-uppercase text-muted">Evening Peak (5 PM-8 PM)</label>
+                        <select name="evening_act" class="form-select form-select-sm">
+                            <option value="0.5">Moderate (Relaxing)</option>
+                            <option value="1.0" selected>Maximum Strain (Cooking/Lights)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label class="fw-bold small text-uppercase text-muted">Night (8 PM-11 PM)</label>
+                        <select name="night_act" class="form-select form-select-sm">
+                            <option value="0.4">Winding down (Some lights, TV)</option>
+                            <option value="0.8">Active (Late dinner, entertaining)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-dark border-bottom pb-2 mt-2 mb-3"><i class="bi bi-lightning-charge"></i> 2.
+                    Energy Micro-Habits</h6>
+                <div class="row">
+                    {% if user.iron_count > 0 %}
+                    <div class="col-md-6 mb-3">
+                        <label class="small fw-bold text-muted">Ironing Habit</label>
+                        <select name="iron_habit" class="form-select form-select-sm">
+                            <option value="I batch iron all clothes on weekends">Batch iron on weekends (Efficient)
+                            </option>
+                            <option value="I iron daily right before leaving">Iron daily right before work</option>
+                            <option value="I iron clothes multiple times a week as needed">Iron multiple times as needed
+                            </option>
+                            <option value="I rarely iron clothes">Rarely iron</option>
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="col-md-6 mb-3">
+                        <label class="small fw-bold text-muted">Lighting Habit</label>
+                        <select name="light_habit" class="form-select form-select-sm">
+                            <option value="We meticulously turn off all unused lights">Always turn off immediately
+                            </option>
+                            <option value="We try, but sometimes we forget to turn them off">Sometimes forget</option>
+                            <option value="We intentionally leave security/comfort lights on">Leave lights on for
+                                comfort</option>
+                            <option value="We rarely pay attention to lighting">Rarely pay attention</option>
+                        </select>
+                    </div>
+
+                    {% if user.ac_count > 0 %}
+                    <div class="col-md-12 mb-3">
+                        <label class="small fw-bold text-muted">Nighttime Cooling Habit</label>
+                        <select name="cooling_habit" class="form-select form-select-sm">
+                            <option value="Fan only">Ceiling Fans Only (Efficient)</option>
+                            <option value="AC with timer">AC on a timer (Turns off at 2 AM)</option>
+                            <option value="AC all night">AC running all night until morning</option>
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="col-md-6 mb-2">
+                        <label class="small fw-bold text-muted">Evening Entertainment</label>
+                        <select name="entertainment_habit" class="form-select form-select-sm">
+                            <option value="Light reading or phones">Phones/Reading (Low Energy)</option>
+                            <option value="Heavy TV">Large TV / Gaming PC usage</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="small fw-bold text-muted">Refrigerator Usage</label>
+                        <select name="fridge_habit" class="form-select form-select-sm">
+                            <option value="Very conscious, we minimize door openings">Very conscious, minimize openings
+                            </option>
+                            <option value="Normal usage">Normal usage</option>
+                            <option value="Not conscious, kids open it frequently">Not conscious, opened frequently
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card p-4 shadow-sm border-0 h-100">
+                <h5 class="text-success mb-3"><i class="bi bi-calendar-check"></i> Plan Tomorrow's Tasks</h5>
+                <p class="text-muted small mb-4">Select the appliances you must use tomorrow, and the time you
+                    <em>planned</em> to use them. The AI will analyze the CEB tariff and shift them if necessary.
+                </p>
+
+                {% if user.wash_count > 0 %}
+                <div class="row mb-4 bg-light p-3 rounded align-items-center">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch fs-5">
+                            <input type="checkbox" name="run_wash_today" value="1" class="form-check-input"
+                                id="checkWash" onchange="toggleAppliance('Wash', this)">
+                            <label class="form-check-label fw-bold">Washing Machine</label>
+                            <br><small class="text-muted fs-6">(Typical: 2 Hrs)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div id="timeBlocks_Wash">
+                            <div class="input-group input-group-sm mb-2 time-block-Wash">
+                                <span class="input-group-text">Start</span>
+                                <input type="time" name="wash_start" class="form-control" value="19:00" disabled>
+                                <span class="input-group-text">End</span>
+                                <input type="time" name="wash_end" class="form-control" value="21:00" disabled>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="btnAdd_Wash"
+                            onclick="addTimeBlock('Wash')" disabled>+ Add Session</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.pump_count > 0 %}
+                <div class="row mb-4 p-3 border rounded align-items-center">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch fs-5">
+                            <input type="checkbox" name="run_pump_today" value="1" class="form-check-input"
+                                id="checkPump" onchange="toggleAppliance('Pump', this)" checked>
+                            <label class="form-check-label fw-bold">Water Pump</label>
+                            <br><small class="text-muted fs-6">(Typical: 1 Hr)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div id="timeBlocks_Pump">
+                            <div class="input-group input-group-sm mb-2 time-block-Pump">
+                                <span class="input-group-text">Start</span>
+                                <input type="time" name="pump_start" class="form-control" value="18:00">
+                                <span class="input-group-text">End</span>
+                                <input type="time" name="pump_end" class="form-control" value="19:00">
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="btnAdd_Pump"
+                            onclick="addTimeBlock('Pump')">+ Add Session</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.iron_count > 0 %}
+                <div class="row mb-4 bg-light p-3 rounded align-items-center">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch fs-5">
+                            <input type="checkbox" name="run_iron_today" value="1" class="form-check-input"
+                                id="checkIron" onchange="toggleAppliance('Iron', this)">
+                            <label class="form-check-label fw-bold">Electric Iron</label>
+                            <br><small class="text-muted fs-6">(High Wattage)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div id="timeBlocks_Iron">
+                            <div class="input-group input-group-sm mb-2 time-block-Iron">
+                                <span class="input-group-text">Start</span>
+                                <input type="time" name="iron_start" class="form-control" value="07:15" disabled>
+                                <span class="input-group-text">End</span>
+                                <input type="time" name="iron_end" class="form-control" value="07:30" disabled>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="btnAdd_Iron"
+                            onclick="addTimeBlock('Iron')" disabled>+ Add Session</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if user.cooker_count > 0 %}
+                <div class="row mb-2 p-3 border rounded align-items-center">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch fs-5">
+                            <input type="checkbox" name="run_cooker_today" value="1" class="form-check-input"
+                                id="checkCooker" onchange="toggleAppliance('Cooker', this)" checked>
+                            <label class="form-check-label fw-bold">Rice Cooker</label>
+                            <br><small class="text-muted fs-6">(Typical: 1 Hr)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div id="timeBlocks_Cooker">
+                            <div class="input-group input-group-sm mb-2 time-block-Cooker">
+                                <span class="input-group-text">Start</span>
+                                <input type="time" name="cooker_start" class="form-control" value="19:00">
+                                <span class="input-group-text">End</span>
+                                <input type="time" name="cooker_end" class="form-control" value="20:00">
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="btnAdd_Cooker"
+                            onclick="addTimeBlock('Cooker')">+ Add Session</button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <script>
+                    function toggleAppliance(appKey, checkbox) {
+                        let isEnabled = checkbox.checked;
+                        document.getElementById('btnAdd_' + appKey).disabled = !isEnabled;
+                        let timeInputs = document.querySelectorAll('#timeBlocks_' + appKey + ' input[type="time"]');
+                        timeInputs.forEach(function (input) { input.disabled = !isEnabled; });
+                    }
+
+                    function addTimeBlock(appKey) {
+                        let container = document.getElementById('timeBlocks_' + appKey);
+                        let firstBlock = container.querySelector('.time-block-' + appKey);
+                        let newBlock = firstBlock.cloneNode(true);
+                        let removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-outline-danger';
+                        removeBtn.innerHTML = 'X';
+                        removeBtn.onclick = function () { newBlock.remove(); };
+                        newBlock.appendChild(removeBtn);
+                        container.appendChild(newBlock);
+                    }
+                </script>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 text-center mt-4 mb-5">
+        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-bold shadow-lg"
+            style="font-size: 1.1rem;">
+            <i class="bi bi-cpu-fill"></i> Generate Tomorrow's Optimized Schedule
+        </button>
+    </div>
+
+    {% else %}
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card p-4 shadow-sm border-0 mb-4">
+                <h5 class="text-primary mb-3"><i class="bi bi-shield-check"></i> Tier Guardian Configuration</h5>
+                <p class="text-muted small mb-4">Because you are on the Standard Block Tariff, your goal is to avoid
+                    crossing the expensive 60, 90, and 120 kWh limits. Input your planned usage for tomorrow to see if
+                    you are mathematically safe.</p>
+
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-4"><i class="bi bi-clock-fill"></i> Planned Appliance
+                    Usage (Tomorrow)</h6>
+                <p class="text-muted small mb-4">Only appliances you own are shown below. Enter the exact hours and
+                    minutes you plan to run them tomorrow.</p>
+
+                <div class="row">
+                    <!-- LEFT COLUMN: HIGH WATTAGE -->
+                    <div class="col-md-6 border-end px-4">
+                        <h6 class="text-danger fw-bold mb-3">High Wattage (Heavy Impact)</h6>
+
+                        {% if user.ac_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Air Conditioner</span>
+                            <input type="number" min="0" name="ac_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="ac_mins" class="form-control" placeholder="Mins"
+                                value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.wash_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Washing Machine</span>
+                            <input type="number" min="0" name="wash_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="wash_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.pump_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Water Pump</span>
+                            <input type="number" min="0" name="pump_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="pump_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.iron_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Electric Iron</span>
+                            <input type="number" min="0" name="iron_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="iron_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.microwave_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Microwave</span>
+                            <input type="number" min="0" name="microwave_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="microwave_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.cooker_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Rice Cooker</span>
+                            <input type="number" min="0" name="cooker_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="cooker_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- RIGHT COLUMN: BASE LOAD -->
+                    <div class="col-md-6 px-4">
+                        <h6 class="text-primary fw-bold mb-3">Daily Essentials (Aggregate Load)</h6>
+
+                        {% if user.fridge_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Refrigerator</span>
+                            <input type="number" min="0" max="24" name="fridge_hours" class="form-control"
+                                placeholder="Hrs" value="24"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="fridge_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.fan_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Fans (Combined)</span>
+                            <input type="number" min="0" name="fan_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="fan_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.light_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Lights (Combined)</span>
+                            <input type="number" min="0" name="light_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="light_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.laptop_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Laptops</span>
+                            <input type="number" min="0" name="laptop_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="laptop_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.charger_count > 0 %}
+                        <div class="input-group input-group-sm mb-3 shadow-sm">
+                            <span class="input-group-text fw-bold" style="width: 140px;">Phone Chargers</span>
+                            <input type="number" min="0" name="charger_hours" class="form-control" placeholder="Hrs"
+                                value="0"><span class="input-group-text">Hrs</span>
+                            <input type="number" min="0" max="59" name="charger_mins" class="form-control"
+                                placeholder="Mins" value="0"><span class="input-group-text">Mins</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 text-center mt-4 mb-5">
+        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-bold shadow-lg"
+            style="font-size: 1.1rem;">
+            <i class="bi bi-shield-lock-fill"></i> Execute Tier Guardian
+        </button>
+    </div>
+    {% endif %}
+
+</form>
+{% endblock %}

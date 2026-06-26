@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Optimization Results</h2>
+    <span class="badge bg-primary p-2 fs-5 shadow-sm">
+        <i class="bi bi-calendar-event"></i> Plan for: {{ target_date_str }}
+    </span>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-0 shadow-sm h-100" style="background-color: #f8f9fa;">
+            <h6 class="text-uppercase text-muted mb-1"><i class="bi bi-person-bounding-box"></i> Profile for {{
+                target_date_str.split(',')[0] }}</h6>
+            <h4 class="fw-bold text-primary">{{ results.cluster_name }}</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-0 shadow-sm h-100" style="background-color: #f8f9fa;">
+            <h6 class="text-uppercase text-muted mb-1"><i class="bi bi-house-check"></i> Monthly Target (Baseline)</h6>
+            <h4 class="fw-bold text-success">{{ results.monthly_baseline | round(2) }} <small
+                    class="text-muted fs-6">kWh</small></h4>
+            <small class="text-muted">What your house *should* use</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 text-center border-0 shadow-sm h-100" style="background-color: #f8f9fa;">
+            <h6 class="text-uppercase text-muted mb-1"><i class="bi bi-graph-up-arrow"></i> Tomorrow's Forecast</h6>
+            <h4 class="fw-bold text-warning">{{ results.tomorrow_forecast | round(2) }} <small
+                    class="text-muted fs-6">kWh</small></h4>
+            <small class="text-muted">Predicted usage based on recent trends</small>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+
+        <div class="card p-4 shadow-sm border-0 mb-4">
+            <h5 class="fw-bold text-primary mb-1"><i class="bi bi-activity"></i> 7-Day Trend & Tomorrow's Forecast</h5>
+            <p class="text-muted small mb-3">XGBoost temporal analysis of your recent energy load.</p>
+            <div style="height: 250px;">
+                <canvas id="forecastChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card p-4 shadow-sm border-0 mb-4 bg-primary bg-opacity-10 border-start border-primary border-5">
+            <h5 class="fw-bold text-primary mb-2">How the AI Optimized Tomorrow</h5>
+            <p class="mb-1"><strong>The Mistake:</strong> Most users run heavy appliances like the Washing Machine or
+                Iron between 6:30 PM and 10:30 PM. The CEB charges a massive penalty rate of <strong>Rs. 67.00 per
+                    unit</strong> during this time.</p>
+            <p class="mb-0"><strong>The Solution:</strong> The AI mathematically shifted your requested tasks for
+                tomorrow to the cheapest allowed hours without tripping your main circuit breaker.</p>
+        </div>
+
+        <div class="card p-4 shadow-sm border-0 mb-4">
+            <h4 class="text-success fw-bold mb-4"><i class="bi bi-clock-history"></i> Tomorrow's Optimized Schedule</h4>
+            {% if results.schedule %}
+            <ul class="list-group list-group-flush mb-4">
+                {% for app, hours in results.schedule.items() %}
+                <li class="list-group-item d-flex justify-content-between align-items-center fs-5 border-bottom px-0">
+                    <span><i class="bi bi-plug text-muted me-2"></i> {{ app | replace('_', ' ') }}</span>
+                    <span class="badge bg-success rounded-pill px-3 py-2 fs-6">Turn ON at: {{ hours | join(':00, ')
+                        }}:00</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="alert alert-light text-center fst-italic">No shiftable appliances were selected for tomorrow.
+            </div>
+            {% endif %}
+
+            <h4 class="text-primary fw-bold mb-3 mt-2"><i class="bi bi-lightbulb"></i> Dynamic Diagnostics</h4>
+            {% for rec in results.recommendations %}
+            <div class="alert alert-secondary border-0 shadow-sm mb-2"
+                style="border-left: 4px solid #6c757d !important;">
+                {{ rec }}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-5">
+
+        <div class="card p-4 shadow-sm border-0 mb-4">
+            <h5 class="fw-bold text-center mb-1">Financial Impact (Tomorrow)</h5>
+            <p class="text-center text-muted small mb-3">Comparing Peak usage vs AI Scheduling</p>
+
+            <div style="height: 200px;">
+                <canvas id="costChart"></canvas>
+            </div>
+
+            <div class="mt-4 p-3 bg-success bg-opacity-10 rounded text-center border border-success border-opacity-25">
+                <h6 class="text-muted text-uppercase mb-1">Projected Savings for Tomorrow</h6>
+                <h3 class="text-success mb-0 fw-bold">Rs. {{ results.savings | round(2) }}</h3>
+            </div>
+        </div>
+
+        <div class="card p-3 shadow-sm border-0">
+            <h6 class="text-center fw-bold mb-2">Tomorrow's 24-Hour Load Curve</h6>
+            <p class="text-center text-muted small mb-2">Includes predicted habit spikes (Ironing, AC, etc.)</p>
+            <img src="data:image/png;base64,{{ graph_url }}" class="img-fluid rounded" alt="Daily Load Curve">
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // --- 1. Horizontal Bar Chart (Cost Comparison) ---
+    const ctxCost = document.getElementById('costChart').getContext('2d');
+    const worstCost = {{ results.worst_cost | default (0) | tojson }};
+    const optCost = {{ results.opt_cost | default (0) | tojson }};
+
+    new Chart(ctxCost, {
+        type: 'bar',
+        data: {
+            labels: ['Without AI (Peak Rates)', 'With AI (Optimized)'],
+            datasets: [{
+                label: 'Cost in Rupees (Rs.)',
+                data: [worstCost, optCost],
+                backgroundColor: ['rgba(220, 53, 69, 0.8)', 'rgba(25, 135, 84, 0.8)'],
+                borderColor: ['rgba(220, 53, 69, 1)', 'rgba(25, 135, 84, 1)'],
+                borderWidth: 1, borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, title: { display: true, text: 'Cost (LKR)' } } }
+        }
+    });
+
+    // --- 2. Line Chart (Time Series Forecast) ---
+    const ctxForecast = document.getElementById('forecastChart').getContext('2d');
+
+    const pastWeekData = {{ past_week | default ([0, 0, 0, 0, 0, 0, 0]) | tojson }};
+    const tomorrowForecast = {{ results.tomorrow_forecast | default (0) | tojson }};
+
+    const fullTrendData = [...pastWeekData, tomorrowForecast];
+
+    new Chart(ctxForecast, {
+        type: 'line',
+        data: {
+            labels: ['Day -7', 'Day -6', 'Day -5', 'Day -4', 'Day -3', 'Day -2', 'Yesterday', 'Tomorrow (AI)'],
+            datasets: [{
+                label: 'Daily Energy (kWh)',
+                data: fullTrendData,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3,
+                pointBackgroundColor: function (context) {
+                    var index = context.dataIndex;
+                    return index === 7 ? '#ffc107' : '#0d6efd';
+                },
+                pointRadius: function (context) {
+                    var index = context.dataIndex;
+                    return index === 7 ? 7 : 4;
+                }
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: { display: true, text: 'kWh' }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
